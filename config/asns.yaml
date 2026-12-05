@@ -1,0 +1,26 @@
+# The Iranian networks I score. Holder names checked against RIPEstat
+# as-overview (Oct 2026). `type` decides which events target a network (see
+# events.yaml).
+#
+# type: mobile | fixed | fixed_wireless | transit | academic
+# Types come from public info about the operators; double-check any one a
+# headline result leans on.
+
+asns:
+  - {asn: 197207, name: "MCCI (Hamrah-e Aval)",   type: mobile}
+  - {asn: 44244,  name: "MTN Irancell",            type: mobile}
+  - {asn: 57218,  name: "RighTel",                 type: mobile}
+  - {asn: 58224,  name: "TCI (Iran Telecommunication Co.)", type: fixed}
+  - {asn: 31549,  name: "Aria Shatel (RASANA)",    type: fixed}
+  - {asn: 16322,  name: "Pars Online",             type: fixed}
+  - {asn: 43754,  name: "Asiatech",                type: fixed}
+  - {asn: 25184,  name: "Afranet",                 type: fixed}
+  - {asn: 42337,  name: "Respina",                 type: fixed}
+  - {asn: 41881,  name: "Fanava Group",            type: fixed}
+  - {asn: 50810,  name: "Mobinnet",                type: fixed_wireless}
+  - {asn: 6736,   name: "IPM (IRANET)",            type: academic}
+  - {asn: 49666,  name: "TIC gateway",             type: transit}
+  - {asn: 48159,  name: "TIC",                     type: transit}
+  - {asn: 12880,  name: "DCI / ITC",               type: transit}
+
+country: IR

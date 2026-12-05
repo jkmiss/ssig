@@ -1,0 +1,117 @@
+# How each raw series becomes an hourly disruption score and state.
+#
+# direction: down -> score = 1 - value/baseline   (drop = disruption)
+#            up   -> score = value/baseline - 1   (rise = related to a disruption)
+# threshold: default operating point; state = 1 if score >= threshold.
+#            The ROC ignores this and sweeps every threshold.
+# min_baseline: below this the signal sits out (state = missing). It's the
+#            per-network visibility floor, e.g. Chocolatine's 20-IP floor for
+#            the telescope (Guillot et al. 2019). `ssig run --visibility
+#            quiet` swaps it, for the telescope, for a quiet-week rule: a
+#            network counts as visible in an event window if the signal
+#            calls at most 5% of the event-free hours before it disrupted.
+# agg:       how sub-hourly points get combined into one hour.
+# entity_level: asn | country (Google traffic exists only per country).
+# role:      shutdown  -> scored as a shutdown detector
+#            context   -> reported, not scored (they measure censorship or
+#                         demand for workarounds, not connectivity)
+#
+# IODA's own alert rules (Bischof et al. 2023) for comparison:
+#   bgp < 99% of 24h median, active probing < 80% of 7-day median,
+#   telescope < 25% of 7-day median. Those translate to thresholds of
+#   0.01, 0.20 and 0.75 under the `trailing` baseline, and they're the
+#   defaults below. On my default `how` baseline (4-week same-hour median) a
+#   1% BGP threshold can flag ordinary prefix churn, so read the point metrics
+#   as "IODA's thresholds on my baseline" and look at the threshold-free
+#   ROC/AUC and the best recall at a fixed false-alarm rate too.
+
+signals:
+  ioda_bgp:
+    source: ioda
+    datasource: bgp
+    agg: mean
+    direction: down
+    threshold: 0.01
+    min_baseline: 4
+    entity_level: asn
+    role: shutdown
+  ioda_ping:
+    source: ioda
+    datasource: ping-slash24
+    agg: mean
+    direction: down
+    threshold: 0.20
+    min_baseline: 4
+    entity_level: asn
+    role: shutdown
+  ioda_telescope:
+    source: ioda
+    datasource: merit-nt
+    agg: mean
+    direction: down
+    threshold: 0.75
+    min_baseline: 20
+    entity_level: asn
+    role: shutdown
+  ioda_google:
+    source: ioda
+    datasource: gtr
+    agg: mean
+    direction: down
+    threshold: 0.50
+    min_baseline: 0.000001
+    entity_level: country
+    role: shutdown
+  cf_traffic:
+    source: cloudflare
+    endpoint: netflows
+    agg: mean
+    direction: down
+    threshold: 0.50
+    min_baseline: 0.000001
+    entity_level: asn
+    role: shutdown
+  ooni_volume:
+    source: ooni
+    field: measurement_count
+    agg: sum
+    direction: down
+    threshold: 0.80
+    min_baseline: 3
+    entity_level: asn
+    role: shutdown
+  ooni_anomaly:
+    source: ooni
+    field: anomaly_rate
+    agg: mean
+    direction: up
+    threshold: 1.0
+    min_baseline: 0.01
+    entity_level: asn
+    role: context
+  tor_users:
+    source: tor
+    agg: mean
+    direction: up
+    threshold: 0.5
+    min_baseline: 1
+    entity_level: country
+    role: context
+    resolution: 1D      # daily; spread over every hour of the day
+  ooni_failure:
+    source: ooni
+    field: failure_rate
+    agg: mean
+    direction: up
+    threshold: 1.0
+    min_baseline: 0.01
+    entity_level: asn
+    role: context
+  ripe_bgp:
+    source: ripestat
+    agg: mean
+    direction: down
+    threshold: 0.01
+    min_baseline: 4
+    entity_level: asn
+    role: context       # second BGP gauge (RIS dumps, coarser than hourly); compared with ioda_bgp, not scored (yet: E1 decision pending)

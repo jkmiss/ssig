@@ -1,0 +1,110 @@
+# Event envelopes for the Iran study. All times UTC.
+#
+# An envelope sets WHERE I look for a disruption. It's not the true start and
+# end. Hour-level answers come from the references and the latent-class
+# model, never from these dates alone.
+#
+# scope:      national | mobile | fixed   (which ASN types the event targets)
+# technique:  bgp_partial | null_route | curfew_mobile | phased
+# daily_window_utc: optional [HH:MM, HH:MM] for curfew events, applied every
+#             day inside the envelope, on the clock in daily_window_tz.
+#             E2's comes from the OONI 2022 report.
+# verify:     what I still need to check against primary sources.
+# robustness_envelope: optional {start, end}; `ssig --envelope robustness`
+#             uses it instead of start/end (E3 keeps its old, wider one).
+
+events:
+  - id: E1
+    name: "Bloody November"
+    start: "2019-11-16T00:00:00Z"
+    end: "2019-11-22T00:00:00Z"
+    scope: national
+    technique: bgp_partial
+    daily_window_utc: null
+    sources: [jahromi2026, aceto2026, ioda2026]
+    notes: >
+      About 6 days (Aceto). Partial BGP withdrawal: RIS coverage of
+      RIPE-allocated Iranian IPv4 prefixes 85.1% -> 62.3% and 54.7%
+      (Sadeghi Jahromi & Jaskolka 2026). Cellular and fixed both affected.
+    verify: >
+      Onset and restoration hours. IODA's API does not serve the UCSD
+      telescope (ucsd-nt is commented out in ioda-api), and Merit starts in
+      2022, so E1 has no telescope signal through the API. Cloudflare Radar
+      coverage of 2019 is unverified.
+
+  - id: E2
+    name: "Woman, Life, Freedom mobile curfews"
+    start: "2022-09-21T00:00:00Z"
+    end: "2022-10-04T00:00:00Z"
+    scope: mobile
+    technique: curfew_mobile
+    daily_window_utc: ["16:00", "00:00"]   # on the Tehran clock (daily_window_tz below)
+    daily_window_tz: Asia/Tehran
+    sources: [aceto2026, ooni2022]
+    notes: >
+      Nightly shutdowns of the three mobile networks (Irancell, RighTel,
+      MCCI), fixed lines kept up. OONI multi-stakeholder report: "from 4:00 PM
+      local time until around midnight" for 13 consecutive days, 21 Sep to
+      3 Oct 2022, and again on 8, 12 and 15 Oct. Envelope = the 13-day run.
+      The three later nights fall in the 7-day buffer, so the documentary
+      reference leaves them unlabelled rather than calling them normal.
+      Hours outside 16:00-24:00 inside the envelope are also unlabelled.
+    verify: >
+      Exact start/stop minute per night and per operator (reported as
+      approximate). Oct 8/12/15 are not excluded from later baselines.
+  - id: E3
+    name: "June 2025 war shutdown"
+    start: "2025-06-18T13:00:00Z"   # Cloudflare HTTP from Iran starts falling (Niere et al.)
+    end: "2025-06-25T11:00:00Z"     # their VPS in AS57497 back at 10:30 UTC; rounded up to the hour
+    robustness_envelope:            # Milestone III envelope; `ssig --envelope robustness`
+      start: "2025-06-13T00:00:00Z"
+      end: "2025-06-26T00:00:00Z"
+    scope: national
+    technique: phased
+    daily_window_utc: null
+    sources: [cui2026, niere2026, aceto2026]
+    notes: >
+      Phased; routes stayed announced, traffic down about 90% (Aceto).
+      Cloudflare HTTP drop around 13:00 UTC Jun 18, near zero by 20:00 UTC;
+      a VPS in AS57497 regained access 10:30 UTC Jun 25 (Niere et al.).
+      Overlaps the Israel-Iran war: physical damage is a confound.
+    verify: >
+      Envelope tightened (Dec 2026) from Jun 13-26, the war period, to the
+      shutdown Niere et al. measured from inside Iran: traffic falls from
+      13:00 UTC Jun 18 and access returns 10:30 UTC Jun 25. The wide
+      envelope labelled five days before the shutdown as disrupted, which
+      lowered every signal's recall. The old one stays as the robustness
+      envelope. Still open: phase boundaries per ASN (Cui et al. dataset,
+      Zenodo 10.5281/zenodo.17236149).
+
+  - id: E4
+    name: "January 2026 shutdown"
+    start: "2026-01-08T16:00:00Z"   # IPv4 started dropping at 16:30 UTC (Aceto); rounded down to the hour
+    end: "2026-01-28T00:00:00Z"
+    scope: national
+    technique: null_route
+    daily_window_utc: null
+    sources: [aceto2026, jahromi2026, ioda2026]
+    notes: >
+      TIC withdrew IPv6 at 11:42 UTC Jan 8; IPv4 traffic nearly ceased by
+      18:45 UTC; about 98.14% of routed IPv4 space stayed in BGP (Aceto).
+      Jahromi: Jan 8-25. IODA: Google recovers Jan 18 (whitelisted access via
+      NIN), telescope Jan 24, active probing Jan 27. Envelope runs to Jan 28
+      so staggered recoveries fall inside it.
+    verify: "Nothing structural; confirm per-ASN recovery order."
+
+  - id: E5
+    name: "Spring 2026 shutdown"
+    start: "2026-03-01T00:00:00Z"
+    end: "2026-05-27T00:00:00Z"
+    scope: national
+    technique: null_route
+    daily_window_utc: null
+    sources: [jahromi2026]
+    notes: >
+      Mar 1 - May 26, 86 days, longest documented Iranian disruption
+      (Sadeghi Jahromi & Jaskolka 2026). 80-88% of prefixes still announced.
+    verify: >
+      Overlap with armed conflict (use ACLED to flag hours with reported
+      strikes on infrastructure). Post-January traffic was only about 25% of
+      pre-shutdown levels (Aceto), so the February baseline is depressed.

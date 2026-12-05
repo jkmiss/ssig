@@ -1,0 +1,8 @@
+# pulled data and API cache stay out of git
+data/
+# scratch results from scoring runs
+results/
+# local environments and build files
+.venv/
+__pycache__/
+*.egg-info/
